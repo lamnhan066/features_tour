@@ -36,3 +36,19 @@ jobs:
           port: ${{ secrets.SFTP_REMOTE_PORT }}
           uploads: |
             ./example/build/web/ => ./features_tour/
+
+      - name: Purge Cloudflare cache
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+        run: |
+          if [ -z "$CF_API_TOKEN" ] || [ -z "$CF_ZONE_ID" ]; then
+            echo "Cloudflare purge failed: CLOUDFLARE_API_TOKEN or CLOUDFLARE_ZONE_ID secret is not set" >&2
+            exit 1
+          fi
+          response="$(curl -sS -X POST "https://api.cloudflare.com/client/v4/zones/$CF_ZONE_ID/purge_cache" \
+            -H "Authorization: Bearer $CF_API_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data '{"hosts":["pub.lamnhan.dev"]}')"
+          echo "$response"
+          echo "$response" | jq -e '.success == true' > /dev/null
